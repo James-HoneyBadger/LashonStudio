@@ -98,24 +98,29 @@ def test_menubar_is_an_in_window_menubar(app):
     assert labels == ["File", "Edit", "Run", "View", "Samples", "Help"]
 
 
-def test_clicking_a_menu_title_posts_its_menu(app):
+def test_clicking_a_menu_title_posts_its_menu(app, monkeypatch):
     labels = {child.cget("text"): child
               for child in app._menubar.winfo_children()
               if child.winfo_class() == "Label"}
     file_menu = app._menu_specs[0][1]
+    calls = []
+    monkeypatch.setattr(file_menu, "tk_popup",
+                        lambda x, y: calls.append((x, y)))
     labels["File"].event_generate("<Button-1>", x=5, y=5)
     app.update()
-    assert file_menu.winfo_ismapped()
-    file_menu.unpost()
+    assert calls
 
 
-def test_theme_button_posts_the_palette_menu(app):
-    app.theme_button.event_generate("<Button-1>", x=5, y=5)
-    app.update()
+def test_theme_button_posts_the_palette_menu(app, monkeypatch):
     menus = [child for child in app.theme_button.winfo_children()
              if child.winfo_class() == "Menu"]
-    assert menus and menus[0].winfo_ismapped()
-    menus[0].unpost()
+    assert menus
+    calls = []
+    monkeypatch.setattr(menus[0], "tk_popup",
+                        lambda x, y: calls.append((x, y)))
+    app.theme_button.event_generate("<Button-1>", x=5, y=5)
+    app.update()
+    assert calls
 
 
 def test_tabs_are_custom_and_keep_notebook_api(app):

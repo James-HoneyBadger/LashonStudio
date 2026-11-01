@@ -345,6 +345,7 @@ class CommandPalette(tk.Toplevel):
         self._selected = 0
         self._on_accept = on_accept
         self._closing = False
+        self._focused = False
 
         self.title(title)
         self.configure(bg=palette.bg)
@@ -456,6 +457,7 @@ class CommandPalette(tk.Toplevel):
             self.grab_set()
             self.focus_force()
             self.entry.focus_set()
+            self._focused = True
         except tk.TclError:  # pragma: no cover - window gone
             pass
 
@@ -479,7 +481,10 @@ class CommandPalette(tk.Toplevel):
         self.destroy()
 
     def _maybe_close(self, _event: object = None) -> None:
-        if not self._closing:
+        # A FocusOut can arrive while the window is still being mapped (or on
+        # a headless CI desktop that never grants focus). Only treat it as a
+        # dismissal after the palette has actually taken focus.
+        if not self._closing and self._focused:
             self.close()
 
     # -- filtering -----------------------------------------------------

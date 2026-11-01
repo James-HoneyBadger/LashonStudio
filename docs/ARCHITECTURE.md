@@ -4,7 +4,8 @@ Lashon is a Python framework for defining languages with PEG grammars,
 parsing source into an AST, and generating output for several targets. This
 page describes how the pieces fit together so you can extend them safely.
 
-Version 5.0.0, ~20,800 lines of Python plus a Rust core crate, 456 tests.
+Version 5.1.0, ~29,100 lines of Python plus a Rust core crate, 519 passing
+tests (54 skipped when optional toolchains or a display are absent).
 
 ---
 
@@ -94,7 +95,7 @@ whole runtime and backend stack (~5 ms instead of ~70-115 ms).
 | `codegen/codegen_c.py` | `CCodeGenerator` (AST → C) |
 | `codegen/codegen_wasm.py` | `WasmGenerator`, `WasmModule`, WAT serialization |
 | `codegen/llvm_ir.py` | `LLVMIRGenerator` (AST → SSA IR text) |
-| `runtime/repl.py` | PEG REPL (`REPL`), `lashon-repl` entry point |
+| `runtime/repl.py` | PEG REPL (`REPL`); runnable with `python -m lashon.runtime.repl` |
 | `runtime/language_runtime.py` | `LanguageRuntime` singleton, keyword/function mapping, feature flags |
 | `runtime/stdlib.py` | `StdLib`, `StdModule`, builtins and module tables |
 | `runtime/ffi.py` | `FFIBridge` (ctypes + Python bindings) |
@@ -129,7 +130,10 @@ whole runtime and backend stack (~5 ms instead of ~70-115 ms).
 | `crates/lashon-core/` | Rust core: grammar model, PEG text parser, packrat engine, AST JSON, PyO3 bindings |
 | `crates/lashon-cli/` | `lashon-rs` binary: `validate`, `rules`, `ast`, `parse`, `version` |
 | `ide/studio_app.py` | Tkinter Studio UI |
+| `ide/theme.py` | design tokens, palettes, typography, ttk styling, editor colours |
+| `ide/widgets.py` | shared widget kit: buttons, tooltips, tabs, command palette, empty states |
 | `ide/app.py` | compatibility shim (`LashonIDE`) |
+| `ide/repl_app.py` | `lashon-repl` Tkinter canvas adapter |
 | `ide/editor.py`, `ide/project.py` | editor widget and project files |
 
 ---

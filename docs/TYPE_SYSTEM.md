@@ -266,7 +266,8 @@ checker.check_protocol_composition(["Printable", "Comparable"])
 for inheritance.
 
 `ProtocolTypeChecker` and `ProtocolTypeIntegration` bridge protocols into the
-main checker; the `lashon check-protocol` CLI command is a placeholder.
+main checker; the `lashon check-protocol` CLI command exits 2, so use
+`ProtocolChecker` directly.
 
 ---
 

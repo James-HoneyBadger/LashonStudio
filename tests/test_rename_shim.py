@@ -49,7 +49,7 @@ def test_unknown_attribute_raises():
         _ = module.definitely_not_a_real_attribute
 
 
-def test_version_is_5_0_0():
+def test_version_is_5_1_0():
     import lashon
 
-    assert lashon.__version__ == "5.0.0"
+    assert lashon.__version__ == "5.1.0"

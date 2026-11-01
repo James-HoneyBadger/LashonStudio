@@ -1,6 +1,7 @@
 """Tests for the local browser playground."""
 
 import json
+import shutil
 import threading
 import urllib.error
 import urllib.request
@@ -38,7 +39,19 @@ def test_index_page_serves_editor(server):
     assert response.status == 200
     assert "Lashon Playground" in body
     assert 'id="source"' in body
+    assert 'id="gutter"' in body
+    assert 'id="theme"' in body
     assert "api/run" in body
+
+
+def test_index_accepts_query_string(server):
+    with urllib.request.urlopen(
+        _url(server, "/?theme=light&run=1"), timeout=5
+    ) as response:
+        body = response.read().decode("utf-8")
+    assert response.status == 200
+    assert "gutter" in body
+    assert "data-theme" in body
 
 
 def test_health_endpoint(server):
@@ -90,3 +103,53 @@ def test_run_source_without_project_is_reported():
     result = run_source(LanguageStudio(), "print 1 ;")
     assert result["ok"] is False
     assert "No language project" in result["error"]
+
+def test_index_download_uses_the_dom_project_name(server):
+    with urllib.request.urlopen(_url(server, "/"), timeout=5) as response:
+        body = response.read().decode("utf-8")
+    assert 'link.download = "__TITLE__' not in body
+    assert 'document.querySelector(".project b")' in body
+
+
+def test_run_endpoint_rejects_non_object_json(server):
+    request = urllib.request.Request(
+        _url(server, "/api/run"),
+        data=b"[]",
+        headers={"Content-Type": "application/json"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        urllib.request.urlopen(request, timeout=5)
+    assert excinfo.value.code == 400
+
+
+def test_server_starts_when_a_project_has_no_samples(tmp_path):
+    target = tmp_path / "language"
+    shutil.copytree(PROJECT_ROOT, target)
+    shutil.rmtree(target / "samples")
+
+    httpd = create_playground_server(target, port=0)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with urllib.request.urlopen(_url(httpd, "/"), timeout=5) as response:
+            assert response.status == 200
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join(timeout=5)
+
+
+def test_run_source_reports_internal_errors():
+    class BrokenStudio:
+        project = object()
+        last_python = ""
+
+        def run(self, source):
+            raise RuntimeError("boom")
+
+        def generate_all(self, source):
+            return {}
+
+    result = run_source(BrokenStudio(), "print 1 ;")
+    assert result["ok"] is False
+    assert "Internal playground error" in result["error"]

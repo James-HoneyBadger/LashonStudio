@@ -1,6 +1,6 @@
 # Lashon — User Guide
 
-Task-oriented guide to building and running languages with Lashon 5.0.0.
+Task-oriented guide to building and running languages with Lashon 5.1.0.
 For exhaustive references, follow the links to the dedicated pages.
 
 - New here? Start with [QUICKSTART.md](QUICKSTART.md).
@@ -46,7 +46,7 @@ does exactly that.
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 
-lashon --version          # lashon 5.0.0
+lashon --version          # lashon 5.1.0
 python -m pytest -q            # 368 passed
 ```
 
@@ -407,10 +407,13 @@ Packaging details, including what the extension generator does *not* produce:
 - **WASM codegen is incomplete** (see above).
 - **C/LLVM are integer-typed** unless values are float literals; no arrays,
   structs, or pointers.
-- **LSP stdio** serves `initialize`, `shutdown`, `exit`, and completion; other
-  features are programmatic.
-- **Placeholders:** `generics`, `check-protocol`, `package-search`,
-  `package-install`, and `test-run` report success without performing analysis.
+- **LSP stdio** serves `initialize`, `shutdown`, `exit`, document sync,
+  completion, hover, document symbols, formatting, and signature help;
+  definition, references, and rename are programmatic.
+- **Not implemented:** `check-protocol`, `package-search`, and
+  `package-install` explain the gap and exit 2; use `ProtocolChecker` and
+  `PackageRegistry` directly. `test-run` runs pytest, and `generics` performs a
+  pattern-based generic check.
 - **The type checker is advisory**, not a proof of safety.
 
 ---

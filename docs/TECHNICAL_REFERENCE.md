@@ -1,6 +1,6 @@
 # Lashon — Technical Reference
 
-API reference for `lashon` 5.0.0. Signatures are copied from the installed
+API reference for `lashon` 5.1.0. Signatures are copied from the installed
 package; examples are executed while writing this reference.
 
 - Task-oriented usage: [USER_GUIDE.md](USER_GUIDE.md)
@@ -31,7 +31,7 @@ package; examples are executed while writing this reference.
 | `lashon.runtime` | `REPL`, `StdLib`, `StdModule`, `StdFunction`, `StdConstant`, `FFIBridge`, `FFIBinding`, `LanguageRuntime`, `ModuleManager`, `ModuleLoader` (dataclasses `Module`, `ModuleImport`, `ModuleExport` live in `lashon.runtime.module_system`) |
 | `lashon.tooling` | `ErrorLocalizer`, `ErrorMessage` (plus `lsp`, `debug`, `test_framework` submodules) |
 | `lashon.types` | `Type`, `TypeKind`, `TypeChecker`, `TypeEnvironment`, `Protocol`, `ProtocolChecker`, `GenericType`, `TypeParameter`, `GenericChecker`, `GenericsTypeChecker`, `ProtocolTypeChecker`, `TypeNarrowingPass`, `ProtocolBinding`, `ProtocolTypeIntegration`, `TypeCompatibilityResult` |
-| `lashon.ide` | `LashonIDE` (Studio shim), `CodeEditor`, `LineNumbers`, `Project`, `ProjectManager`; `LanguageStudio`/`StudioProject` live in `lashon.ide.studio` |
+| `lashon.ide` | `LashonIDE` (Studio shim), `CodeEditor`, `LineNumbers`, `Project`, `ProjectManager`, design system and palette helpers (`lashon.ide.theme`), widget kit (`lashon.ide.widgets`), preference helpers (`lashon.ide.settings`); `LanguageStudio`/`StudioProject` live in `lashon.ide.studio` |
 | `lashon.packaging` | `PackageRegistry`, `Package`, `DocumentationGenerator`; `Version` in `lashon.packaging.package_registry` |
 
 ---
@@ -191,8 +191,8 @@ Common `node_type` values: `program`, `statement`, `assignment`,
 class IncrementalParser:
     def __init__(self, grammar: Grammar, debounce_ms: int = 50)
     def parse(self, source: str) -> SourceAST
-    def apply_edit(self, offset: int, old_len: int, new_text: str) -> SourceAST
-    def apply_edits(self, edits: List[Tuple[int, int, str]]) -> SourceAST
+    def apply_edit(self, offset: int, old_len: int, new_text: str) -> Optional[SourceAST]
+    def apply_edits(self, edits: List[Tuple[int, int, str]]) -> Optional[SourceAST]
     def invalidate(self) -> None
     def reset(self) -> None
     @property
@@ -213,10 +213,11 @@ previous AST.
 def grammar_from_config(config_dict: Dict[str, Any]) -> Grammar
 ```
 
-Builds a `Grammar` from a raw config dict's `grammar.rules`, `start`,
+Builds a `Grammar` from a config dict's `grammar.rules`, `start`,
 `skip_whitespace`, and `comments`. Returns the default grammar when
-`grammar.rules` is missing. Note that `LanguageConfig` deliberately does not
-model the grammar section — pass the raw YAML/JSON dict.
+`grammar.rules` is missing. Pass a raw dict (or `LanguageConfig.to_dict()`).
+`LanguageConfig` also preserves the block as `config.grammar` for editing, but
+this helper expects a mapping, not a `LanguageConfig` instance.
 
 ### Tokenizer/parser generator helpers
 
@@ -377,8 +378,14 @@ class LanguageConfig:
         debug_mode: bool = False,
         strict_mode: bool = False,
         compatibility_mode: str = "standard",
+        grammar: dict[str, Any] = {},
+        extra: dict[str, Any] = {},
     )
 ```
+
+`grammar` holds the raw `grammar:` block and `extra` holds unknown top-level
+keys. Both round-trip through `to_dict()`, `to_json()`, `to_yaml()`, and
+`save()`, so editing one value never drops the grammar or tool-specific keys.
 
 Class/classmethod-style API:
 
@@ -661,7 +668,7 @@ memory_reference=None)`. `DebugAdapter(debugger)` exposes DAP-shaped handling.
 
 `lashon.tooling.test_framework` provides `TestCase` and
 `LanguageTestRunner`; `lashon test` uses it with a YAML/JSON case file, and
-`test-run` is a placeholder.
+`lashon test-run` wraps pytest.
 
 ---
 
@@ -848,8 +855,8 @@ Helpers: `rules_to_peg(rules) -> str`, `peg_to_rules(text) -> Dict[str, str]`.
 
 ### Studio GUI and legacy classes
 
-`LashonIDE(project=None, source=None)` is the Tkinter application exported
-by `lashon.ide` (implementation in `lashon.ide.studio_app`).
+`LashonIDE(project_path=None, source_path=None)` is the Tkinter application
+exported by `lashon.ide` (implementation in `lashon.ide.studio_app`).
 
 ```python
 class Project:
@@ -866,9 +873,15 @@ class ProjectManager:
     def open_project(self, path: str) -> Project
 ```
 
-`CodeEditor(parent, keywords=None, colors=None, **kwargs)` adds
+`CodeEditor(parent, keywords=None, colors=None, font_size=11, **kwargs)` adds
 `set_text/get_text/highlight_syntax/mark_error/clear_errors/set_keywords/
 on_change` over `tk.Text`; `LineNumbers(parent, text_widget)` provides `redraw()`.
+
+Design tokens and palettes live in `lashon.ide.theme` (`get_palette`,
+`style_ttk`, `editor_colors`, `app_icon`). Shared widgets — vector icons,
+tooltips, tabs, command palette, empty states, prompts, and status dots — live
+in `lashon.ide.widgets`. Recent-project persistence is in `lashon.ide.settings`
+(`recent_projects`, `add_recent`, `clear_recents`).
 
 ---
 

@@ -10,6 +10,7 @@ import pytest
 tk = pytest.importorskip("tkinter")
 
 from lashon.ide.app import LashonIDE  # noqa: E402
+from lashon.ide.studio_app import STAGES  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent / "projects" / "aurora"
 
@@ -76,7 +77,7 @@ def test_switching_to_fibonacci_sample_runs(app):
     samples_root = None
     for item in app.project_tree.get_children():
         for child in app.project_tree.get_children(item):
-            if app.project_tree.item(child, "text") == "▸ samples":
+            if app.project_tree.item(child, "text") == "samples":
                 samples_root = child
     assert samples_root is not None
     for item in app.project_tree.get_children(samples_root):
@@ -145,35 +146,44 @@ def test_pipeline_panel_tracks_each_stage(app):
     }
     # Loading the sample project validates its grammar, so only later stages
     # are guaranteed idle at startup.
-    assert app.pipeline_labels["Run"].cget("text").startswith("○")
-    assert app.pipeline_labels["WASM"].cget("text").startswith("○")
+    for stage in STAGES:
+        assert app.pipeline_labels[stage].cget("text") == stage
+    assert app._stage_state["Run"] == "idle"
+    assert app._stage_state["WASM"] == "idle"
 
     app._validate_grammar()
     app.update()
-    assert app.pipeline_labels["Grammar"].cget("text").startswith("✓")
+    assert app._stage_state["Grammar"] == "ok"
+    assert app.pipeline_state_labels["Grammar"].cget("text") == "Ready"
 
     app._run_program()
     app.update()
-    assert app.pipeline_labels["Run"].cget("text").startswith("✓")
+    assert app._stage_state["Run"] == "ok"
 
     app._generate_all()
     app.update()
     for stage in ("Python", "C", "WASM", "LLVM IR"):
-        assert app.pipeline_labels[stage].cget("text").startswith("✓")
+        assert app._stage_state[stage] == "ok"
 
     app.source_editor.set_text("x = ;\n")
     app._parse_source()
     app.update()
-    assert app.pipeline_labels["Parse"].cget("text").startswith("✗")
+    assert app._stage_state["Parse"] == "error"
+    assert app.pipeline_state_labels["Parse"].cget("text") == "Failed"
 
 
 def test_theme_palettes_are_distinct():
     from lashon.ide import theme
 
-    assert theme.names() == ["green", "amber", "dark"]
+    assert theme.names() == [
+        "studio", "midnight", "graphite", "daylight", "green", "amber",
+    ]
     accents = {theme.get_palette(name).accent for name in theme.names()}
-    assert len(accents) == 3
-    assert theme.get_palette("nonsense").name == "green"
+    assert len(accents) == 6
+    assert theme.get_palette("nonsense").name == theme.DEFAULT == "studio"
+    assert theme.get_palette("dark").name == "graphite"
+    assert theme.get_palette("daylight").is_light
+    assert not theme.get_palette("studio").is_light
 
 
 def test_env_theme_repaints_the_window(tmp_path, monkeypatch):
@@ -198,12 +208,12 @@ def test_saved_theme_is_used_when_no_env_is_set(tmp_path, monkeypatch):
 
     monkeypatch.setenv("LASHON_CONFIG_DIR", str(tmp_path))
     monkeypatch.delenv("LASHON_THEME", raising=False)
-    settings.save(theme="dark")
+    settings.save(theme="midnight")
     application = LashonIDE(str(PROJECT_ROOT))
     try:
         application.update()
-        assert application.cget("bg") == theme.get_palette("dark").bg
-        assert application.theme_var.get() == "dark"
+        assert application.cget("bg") == theme.get_palette("midnight").bg
+        assert application.theme_var.get() == "midnight"
     finally:
         application.destroy()
         studio_app._apply_palette(theme.DEFAULT)
@@ -215,17 +225,19 @@ def test_theme_menu_persists_the_choice(tmp_path, monkeypatch):
     monkeypatch.setenv("LASHON_CONFIG_DIR", str(tmp_path))
     monkeypatch.delenv("LASHON_THEME", raising=False)
     application = LashonIDE(str(PROJECT_ROOT))
-    restarts = []
     try:
         application.update()
-        application._restart_with_theme = restarts.append
-        application._choose_theme("dark")
-        assert restarts == ["dark"]
-        assert settings.get("theme") == "dark"
-        assert application.theme_var.get() == "dark"
+        text = application.source_editor.get_text()
+        application._choose_theme("midnight")
+        application.update()
+        assert settings.get("theme") == "midnight"
+        assert application.theme_var.get() == "midnight"
+        assert studio_app.PALETTE.name == "midnight"
+        assert application.cget("bg") == theme.get_palette("midnight").bg
+        assert application.source_editor.get_text() == text
 
         application._choose_theme(studio_app.PALETTE.name)
-        assert restarts == ["dark"], "re-picking the active theme must not restart"
+        assert studio_app.PALETTE.name == "midnight"
     finally:
         application.destroy()
         studio_app._apply_palette(theme.DEFAULT)

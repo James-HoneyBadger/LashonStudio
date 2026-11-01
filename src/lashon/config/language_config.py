@@ -201,6 +201,11 @@ class LanguageConfig:
     strict_mode: bool = False
     compatibility_mode: str = "standard"
 
+    # A language file may carry a grammar block and tool-specific keys. Both
+    # are preserved verbatim so config editing never destroys them.
+    grammar: dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
+
     def __post_init__(self):
         """Initialize with default configuration if empty."""
         if not self.keyword_mappings:
@@ -537,7 +542,7 @@ class LanguageConfig:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert configuration to dictionary."""
-        return {
+        data: dict[str, Any] = {
             "metadata": {
                 "name": self.name,
                 "version": self.version,
@@ -560,6 +565,11 @@ class LanguageConfig:
                 "compatibility_mode": self.compatibility_mode,
             },
         }
+        if self.grammar:
+            data["grammar"] = self.grammar
+        for key, value in self.extra.items():
+            data.setdefault(key, value)
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> LanguageConfig:
@@ -655,6 +665,22 @@ class LanguageConfig:
             cfg.strict_mode = bool(runtime["strict_mode"])
         if "compatibility_mode" in runtime:
             cfg.compatibility_mode = runtime["compatibility_mode"]
+
+        grammar = data.get("grammar")
+        if isinstance(grammar, dict):
+            cfg.grammar = dict(grammar)
+
+        known = {
+            "metadata", "name", "version", "description", "author",
+            "target_interpreter", "keywords", "functions",
+            "builtin_functions", "operators", "syntax_options",
+            "parsing_config", "runtime", "debug_mode", "strict_mode",
+            "compatibility_mode", "grammar",
+        }
+        cfg.extra = {
+            key: value for key, value in data.items()
+            if key not in known
+        }
 
         return cfg
 

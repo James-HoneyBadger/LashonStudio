@@ -4,8 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 4.x | ✅ |
-| 3.x and older | ❌ |
+| 5.x | ✅ |
+| 4.x and older | ❌ |
 
 ## Reporting a vulnerability
 
@@ -47,5 +47,6 @@ restrictions.
 
 ## Dependency surface
 
-Runtime: PyYAML. Development: pytest, ruff. There is no network I/O in the
-library outside of the (unused) package-registry placeholders.
+Runtime: PyYAML. Development: pytest, ruff. There is no outbound network I/O.
+The only listener is the optional `lashon play` HTTP server, which binds
+loopback by default.

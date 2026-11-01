@@ -26,7 +26,7 @@ single-sourced from `lashon.__version__` via
 ### Build
 
 ```bash
-python -m build                 # dist/parsercraft-5.0.0-py3-none-any.whl + .tar.gz
+python -m build                 # dist/parsercraft-5.1.0-py3-none-any.whl + .tar.gz
 # or
 python -m pip wheel . -w dist
 ```
@@ -134,7 +134,7 @@ The publisher is **not** configured automatically. On PyPI, add a
 with exactly those values, then re-run the tag build:
 
 ```bash
-gh workflow run release.yml --ref v5.0.0     # no new tag needed
+gh workflow run release.yml --ref v5.1.0     # no new tag needed
 gh run watch                                 # build → publish → release
 ```
 
@@ -153,7 +153,7 @@ twine upload dist/*
 ```
 
 A version number can only be uploaded once. If a publish half-fails, bump the
-version and tag again rather than reusing `5.0.0`.
+version and tag again rather than reusing `5.1.0`.
 
 ---
 

@@ -349,7 +349,7 @@ Check that the client sends `textDocument/didOpen` first: diagnostics are
 published from open/change notifications, and hover/symbol/format requests need
 an open document. The stdio loop serves initialize/shutdown, document
 open/change/close, completion, hover, symbols, formatting, and signature help;
-rename/extract/inline are still Python-API only.
+definition, references, rename, and extract/inline are still Python-API only.
 
 ### `lsp --port` exits immediately
 
@@ -450,7 +450,7 @@ semantics beyond what the AST encodes — your grammar decides what exists.
 calls native code. See
 [RUNTIME_GUIDE.md](RUNTIME_GUIDE.md#security-model).
 
-**Why 456 tests?** The suite covers each layer plus regressions for issues found
+**Why 519 tests?** The suite covers each layer plus regressions for issues found
 during review. Run `python -m pytest -q`; all should pass.
 
 **Where do I report bugs?** Open an issue at

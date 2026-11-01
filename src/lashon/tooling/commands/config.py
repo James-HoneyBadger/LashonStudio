@@ -235,18 +235,21 @@ def cmd_export(args):
     format_type = args.format or "markdown"
     output = args.output or f"{filepath.stem}_export"
 
+    def _with_suffix(target: str, suffix: str) -> str:
+        """Append ``suffix`` unless the path already ends with it."""
+        return target if target.lower().endswith(suffix) else f"{target}{suffix}"
+
     if format_type == "markdown":
-        output_file = f"{output}.md"
+        output_file = _with_suffix(output, ".md")
         config.export_mapping_table(output_file)
-        print(f"Exported mapping table to: {output_file}")
 
     elif format_type == "json":
-        output_file = f"{output}.json"
+        output_file = _with_suffix(output, ".json")
         config.save(output_file, fmt="json")
         print(f"Exported to JSON: {output_file}")
 
     elif format_type == "yaml":
-        output_file = f"{output}.yaml"
+        output_file = _with_suffix(output, ".yaml")
         config.save(output_file, fmt="yaml")
         print(f"Exported to YAML: {output_file}")
 

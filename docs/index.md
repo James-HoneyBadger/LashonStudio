@@ -1,6 +1,6 @@
 # Lashon Studio Documentation
 
-> Version 5.0.0 · Python 3.10+ · [Project README](https://github.com/James-HoneyBadger/LashonStudio/blob/main/README.md)
+> Version 5.1.0 · Python 3.10+ · [Project README](https://github.com/James-HoneyBadger/LashonStudio/blob/main/README.md)
 
 Lashon is a programming-language construction framework. You define a PEG
 grammar, Lashon builds a packrat parser and AST, and code generators emit
@@ -117,7 +117,7 @@ Source text ─────────────────► PEGInterprete
 - **`python`** code blocks assume `lashon` is importable (`pip install -e .`).
 - **File paths** are relative to the repository root unless stated otherwise.
 - **“Verified”** examples are exercised by the test suite or were executed while
-  writing these documents against v5.0.0.
+  writing these documents against v5.1.0.
 - Output shown after `# →` is illustrative; timings vary.
 
 ---
@@ -128,8 +128,9 @@ The code is authoritative. If a document and the implementation disagree, the
 implementation wins — please open an issue or a PR with the correction. The
 suite is intentionally explicit about **limitations** (for example, the stdio
 LSP only handles a subset of requests); see
-[TROUBLESHOOTING.md](TROUBLESHOOTING.md) and
-[PROJECT_ANALYSIS.md](https://github.com/James-HoneyBadger/LashonStudio/blob/main/PROJECT_ANALYSIS.md).
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md). The root
+[PROJECT_ANALYSIS.md](../PROJECT_ANALYSIS.md) is a historical 4.0.0 snapshot;
+[CHANGELOG.md](../CHANGELOG.md) tracks the current release.
 
 ---
 
@@ -137,5 +138,5 @@ LSP only handles a subset of requests); see
 
 Documents track the `5.x` line. Breaking API changes are recorded in
 [CHANGELOG.md](https://github.com/James-HoneyBadger/LashonStudio/blob/main/CHANGELOG.md).
-The `5.0.0` set was regenerated for the Lashon Studio rename and the drawing
-canvas; the `4.x` pages remain in the changelog for history.
+The `5.1.0` set covers the Studio overhaul and documentation audit; the `4.x`
+pages remain in the changelog for history.

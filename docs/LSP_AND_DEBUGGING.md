@@ -33,12 +33,18 @@ without serving.
 - `initialize`, `initialized`, `shutdown`, `exit`
 - `textDocument/didOpen`, `didChange`, `didClose` (each publishes
   `textDocument/publishDiagnostics`)
-- `textDocument/completion`, `hover`, `definition`, `references`, `rename`,
-  `documentSymbol`, `formatting`, `signatureHelp`
+- `textDocument/completion`, `hover`, `documentSymbol`, `formatting`,
+  `signatureHelp`
 
 Unknown requests receive a JSON-RPC `-32601` error; unknown notifications are
-ignored. The analysis functions below are also callable directly, which is how
-the Studio and tests use them.
+ignored. Definition, references, rename, and semantic highlighting are callable
+directly through the server API but are not dispatched by the stdio loop; the
+Studio and tests use the API directly.
+
+**Known gap:** `initialize` still advertises `definitionProvider`,
+`referencesProvider`, `renameProvider`, `documentHighlightProvider`, and
+`workspaceSymbolProvider`. The stdio dispatcher above does not serve them yet;
+clients should use the Python API until the loop is extended.
 
 ### Real syntax diagnostics
 
@@ -83,9 +89,9 @@ When the open document is the grammar file itself, the server uses
 | document symbols | `document_symbols(uri)` | ✅ |
 | formatting | `format_document(uri)` → `list[dict]` | ✅ |
 | diagnostics | `diagnostics(uri)` + publish notifications | ✅ |
-| definition | `definition(uri, position)` (grammar documents) | ✅ |
-| references | `references(uri, position)` (grammar documents) | ✅ |
-| rename | `rename(uri, position, new_name)` (grammar documents) | ✅ |
+| definition | `definition(uri, position)` (grammar documents) | programmatic |
+| references | `references(uri, position)` (grammar documents) | programmatic |
+| rename | `rename(uri, position, new_name)` (grammar documents) | programmatic |
 | rename/extract/inline | `RefactoringEngine` (not wired to stdio) | programmatic only |
 | semantic highlighting | `SemanticHighlighter` | programmatic only |
 
@@ -139,6 +145,9 @@ actions = refactor.generate_code_actions(diagnostics)
 from the end of the file backwards so offsets stay valid. The CLI
 `refactor-rename` command applies them for you.
 
+- `build_symbol_table` skips strings, comments, language keywords, and
+  triple-quoted blocks, so `rename` edits code identifiers only.
+
 ### Formatter
 
 ```python
@@ -148,7 +157,9 @@ CodeFormatter(tab_size=4).format(source)
 ```
 
 The formatter normalises indentation and whitespace only; it is not a full
-pretty-printer. `lashon format` exposes it on the command line.
+pretty-printer. It rewrites whitespace outside strings and comments only, and
+preserves triple-quoted blocks verbatim. `lashon format` exposes it on the
+command line.
 
 ### Semantic highlighting
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import tkinter as tk
 from contextlib import redirect_stderr, redirect_stdout
+from tkinter import ttk
 from typing import Any, Callable, List, Optional
 
 from lashon.ide.theme import MONO_FONT, MONO_FONT_BOLD, Palette
@@ -39,7 +40,10 @@ class ReplPanel(tk.Frame):
         self.transcript = tk.Text(
             self, wrap="word", bg=palette.panel, fg=palette.fg,
             insertbackground=palette.accent, font=MONO_FONT,
-            state="disabled", padx=10, pady=8, height=10,
+            selectbackground=palette.accent_soft,
+            selectforeground=palette.fg,
+            state="disabled", padx=12, pady=10, height=10,
+            relief="flat", highlightthickness=0, bd=0,
         )
         self.transcript.tag_configure("info", foreground=palette.fg)
         self.transcript.tag_configure("echo", foreground=palette.accent,
@@ -48,8 +52,8 @@ class ReplPanel(tk.Frame):
         self.transcript.tag_configure("error", foreground=palette.red)
         self.transcript.tag_configure("hint", foreground=palette.muted)
 
-        scroll = tk.Scrollbar(self, orient="vertical",
-                              command=self.transcript.yview)
+        scroll = ttk.Scrollbar(self, orient="vertical",
+                               command=self.transcript.yview)
         self.transcript.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
         self.transcript.pack(fill="both", expand=True)

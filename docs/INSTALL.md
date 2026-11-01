@@ -1,6 +1,6 @@
 # Lashon — Installation & Setup
 
-> Version 5.0.0 · Python 3.10+
+> Version 5.1.0 · Python 3.10+
 
 ---
 
@@ -132,7 +132,7 @@ After installation, confirm the entry points are available:
 
 ```bash
 lashon --version
-# lashon 5.0.0
+# lashon 5.1.0
 
 lashon list-presets
 # Lists: python_like, js_like, ruby_like, ...
@@ -169,9 +169,11 @@ print("Installation OK")
 python -m pytest tests/ -v
 ```
 
-Expected output: **456 tests passed**. The suite covers grammar parsing, all
-four code-generation backends (including compile-and-run checks for C and LLVM
-when toolchains are present), REPL, stdlib, FFI, error localization, incremental
+Expected output: **519 passed, 54 skipped**; toolchain- or display-dependent
+tests skip when their prerequisites are absent. The suite covers grammar
+parsing, all four code-generation backends (including compile-and-run checks
+for C and LLVM when toolchains are present), REPL, stdlib, FFI, error
+localization, incremental
 parsing, types, modules, LSP, packaging, the debug adapter, and the Studio
 (headless plus GUI when a display exists).
 

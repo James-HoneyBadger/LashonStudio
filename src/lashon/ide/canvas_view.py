@@ -66,7 +66,7 @@ def render(canvas: tk.Canvas, graphics: Graphics,
         elif kind == "text":
             canvas.create_text(
                 px(op["x"]), py(op["y"]), text=op["text"], anchor="sw",
-                fill=op["color"], font=("Courier New", 11),
+                fill=op["color"], font=("DejaVu Sans Mono", 11),
             )
 
 

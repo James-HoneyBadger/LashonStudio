@@ -5,6 +5,40 @@ All notable changes to Lashon. This project follows
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-10-31
+
+### Studio overhaul
+
+- **New design system.** `lashon.ide.theme` now carries layered surfaces,
+  semantic colours, derived tones, a type scale, spacing tokens, comprehensive
+  ttk styling, and a generated window icon. Six palettes ship: `studio`
+  (default), `midnight`, `graphite`, `daylight`, and the legacy CRT `green`
+  and `amber`.
+- **Live theming.** Switching themes rebuilds the workbench in place instead of
+  restarting the process, preserving documents, console history, generated
+  backends, problems, AST, variables, and the selected panes.
+- **Refined chrome.** In-window menu bar, flat toolbar with vector icons and
+  tooltips, project chip, theme selector, custom tab bar with accent underlines
+  and dirty markers, restructured sidebar, and a richer status bar.
+- **Welcome screen and recents.** An empty-state home with Open/New/Aurora
+  actions and recent projects; `File → Open Recent` mirrors the list.
+- **Find and replace.** `Ctrl+F` / `Ctrl+H` with match counts, case toggle,
+  highlight-all, replace-one, and replace-all against the active editor.
+- **Editor upgrades.** Active-line gutter, debounced tokenisation, font zoom,
+  word wrap, go-to-line, and a themed scrollbar.
+- **Output actions.** Clear, copy, and export the active pane; problem count
+  badge; live output metadata; parse now reveals the AST tab and generation
+  reveals the Python tab (both previously selected the wrong tab).
+- **Keyboard and command palette.** Fuzzy matching with categories, descriptions,
+  and shortcuts; quick open uses the same matcher; `Ctrl+Tab` cycles editor
+  tabs and `Ctrl+1..3` jumps to source/grammar/config.
+- **Preferences.** Theme, editor font size, word wrap, run-on-save, and recent
+  projects persist in `studio.json`.
+- **Tests.** 28 new Studio UI tests cover theming, recents, find/replace, zoom,
+  wrap, export, clipboard, dirty markers, tab navigation, and the custom chrome,
+  alongside new regression tests for config preservation, the CLI exporter,
+  refactoring, formatting, and the playground server.
+
 ### Added
 
 - **Drawing canvas.** Turtle-style statements (`turtle_move`, `turtle_turn`,
@@ -24,19 +58,10 @@ All notable changes to Lashon. This project follows
 - **Per-project `source_extension`**, so the Studio and `sample_files()` pick up
   samples named `.logo`, `.bas`, or anything else instead of only the built-in
   extension list.
-- **CRT-styled Studio** with three palettes (green phosphor, amber, neutral
-  dark) selected with `--theme` or `LASHON_THEME`, modelled on the retro
-  workbench look of Time Warp Studio but scaled to a language workbench.
-  The palette now reaches every surface: editors and gutter, syntax colours,
-  menus, tree selections, and the tool bar.
 - **Pipeline panel** in the sidebar tracking Grammar → Parse → Run →
-  Python/C/WASM/LLVM with live `○ / ✓ / ✗` state.
-- **Power-on banner** in the console (`LASHON STUDIO 5.0.0 · CRT SERIES`,
-  phosphor, engine, backend list, `READY.`) and a live clock in the status bar.
-- **Phosphor page furniture**: box-drawn section rules (`── PIPELINE ───`),
-  a shadowed uppercase banner, and monospace subtitles.
-- **View → Theme** menu and a persisted `studio.json` preference, so the chosen
-  phosphor survives restarts.
+  Python/C/WASM/LLVM with status dots and `Ready`/`Failed` labels.
+- **Startup log** in the console (`Lashon Studio 5.1.0`, grammar engine, and
+  backend list) and a live clock in the status bar.
 
 ### Changed
 
@@ -52,6 +77,14 @@ All notable changes to Lashon. This project follows
 
 ### Fixed
 
+- **Documentation audited against the implementation.** Corrected the
+  `validate`/`config`/`play`/`codegen`/`run` flag references, clarified the
+  actual LSP stdio request set and its capability-advertisement gap, replaced
+  the stale placeholder claims for `generics`/`test-run`, documented
+  `LanguageConfig.grammar`/`extra` round-tripping and WASM's `WasmModule`
+  return type, refreshed Studio screenshots/status text, added the missing
+  GRAPHICS/RUST_CORE navigation entries, and marked the old 4.0.0 analysis as a
+  historical snapshot.
 - **Line-numbered programs now run on the Python pipeline.** `lashon run`,
   the Studio, and the REPL emitted each BASIC line number as a bare statement
   and produced `if X > 0:` with no body, so `projects/basic` only worked
@@ -67,8 +100,8 @@ All notable changes to Lashon. This project follows
 - Documentation catches up with the rename: INSTALL/PACKAGING no longer mention
   a `codex` entry point, `cd Lashon` became `cd LashonStudio`, and the version
   headers on INSTALL, QUICKSTART, USER_GUIDE, CLI_REFERENCE,
-  TECHNICAL_REFERENCE, and the docs index read 5.0.0. A docs test now fails if
-  a release bump leaves them behind.
+  TECHNICAL_REFERENCE, and the docs index report the current version. A docs
+  test fails if a release bump leaves them behind.
 - Added `projects/basic/language.yaml` (grammar + `.bas` samples) so the BASIC
   project opens in the Studio like the others, and the REPL now supplies a
   line number for line-oriented grammars, so `LET X = 1` works in a BASIC
@@ -80,8 +113,8 @@ All notable changes to Lashon. This project follows
   time, so the flag set the environment variable but the window still opened in
   green. Palettes are resolved per window now, and the choice can also be made
   from **View → Theme** (persisted in `~/.config/lashon/studio.json`).
-- The Studio window now sizes itself to the display (capped at 1440×900) and
-  keeps a 150 px minimum output pane, so the console and status bar stay
+- The Studio window now sizes itself to the display (capped at 1480×940) and
+  keeps a 160 px minimum output pane, so the console and status bar stay
   visible on smaller screens.
 - `lashon-ide` on a machine without a display exits with a clear message and
   headless alternatives instead of a Tcl traceback.

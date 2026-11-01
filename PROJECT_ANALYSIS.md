@@ -4,6 +4,12 @@
 **Version**: 4.0.0
 **Project**: Lashon — Custom Programming Language Construction Framework
 
+> **Historical snapshot (v4.0.0, February 2026).** This document records the
+> tree as it stood at 4.0.0. Current release notes live in
+> [CHANGELOG.md](CHANGELOG.md), current internals in
+> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the current suite is
+> 519 passed / 54 skipped across 33 test files.
+
 ---
 
 ## Executive Summary
@@ -186,7 +192,7 @@ Reference project: `projects/aurora` (18 rules, 3 samples, all four backends).
 
 ## 7. Test Coverage
 
-335 tests across 22 test files, all passing:
+335 tests across 22 test files, all passing at the time of this snapshot:
 
 | Test file | Covers |
 |-----------|--------|
@@ -271,8 +277,8 @@ Python 3.10+ required.
 
 ## Conclusion
 
-Lashon v5.0.0 is **production-ready** for its core use-case: defining PEG
-grammars, parsing source code, and generating output in Python, C, WebAssembly,
-or LLVM IR. All 335 tests pass. Remaining work is architectural (CLI
-decomposition and convergence of the legacy config-driven parser) rather than
-correctness-critical.
+At the time of this 4.0.0 snapshot, Lashon was **production-ready** for its
+core use-case: defining PEG grammars, parsing source code, and generating
+output in Python, C, WebAssembly, or LLVM IR. All 335 tests then in the suite
+passed. Remaining work was architectural (CLI decomposition and convergence of
+the legacy config-driven parser) rather than correctness-critical.

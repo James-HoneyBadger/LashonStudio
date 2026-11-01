@@ -111,3 +111,18 @@ def test_pascal_config_boolean_keywords_translate_to_strings():
     config = LanguageConfig.load(EXAMPLE_DIR / "pascal_like.yaml")
     assert config.keyword_mappings["true"].original == "true"
     assert config.keyword_mappings["false"].original == "false"
+
+def test_grammar_and_unknown_keys_survive_a_round_trip(tmp_path):
+    from lashon.config import LanguageConfig
+
+    root = Path(__file__).resolve().parent.parent
+    config = LanguageConfig.load(root / "projects" / "aurora" / "language.yaml")
+    assert config.grammar["start"] == "program"
+    config.extra["tooling_custom"] = {"keep": True}
+
+    target = tmp_path / "roundtrip.yaml"
+    config.save(target)
+    restored = LanguageConfig.load(target)
+
+    assert restored.grammar == config.grammar
+    assert restored.extra["tooling_custom"] == {"keep": True}

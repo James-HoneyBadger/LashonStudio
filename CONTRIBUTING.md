@@ -14,7 +14,7 @@ git clone https://github.com/James-HoneyBadger/LashonStudio.git
 cd Lashon
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-python -m pytest -q          # 430+ passing
+python -m pytest -q          # 519 passed, 54 skipped
 python -m pytest -q --cov --cov-fail-under=43
 ruff check src tests
 ```

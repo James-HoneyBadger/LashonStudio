@@ -113,27 +113,106 @@ class CodeAction:
         return f"CodeAction('{self.title}', {len(self.edits)} edits)"
 
 
+_STRING_RE = re.compile(
+    r"(\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''"
+    r"|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*')"
+)
+_WORD_RE = re.compile(r"\b([A-Za-z_]\w*)\b")
+
+_DEFAULT_KEYWORDS = {
+    "and", "break", "case", "catch", "class", "const", "continue", "def",
+    "do", "elif", "else", "end", "export", "false", "finally", "fn", "for",
+    "function", "if", "import", "in", "interface", "let", "loop", "match",
+    "new", "null", "or", "print", "return", "static", "switch", "then",
+    "true", "try", "var", "void", "while", "yield",
+}
+
+
+def _split_comment(line: str) -> tuple[str, str]:
+    """Split ``line`` into code and a trailing ``//`` or ``#`` comment.
+
+    Quotes are respected so a ``#`` or ``//`` inside a string does not start a
+    comment.
+    """
+    quote: Optional[str] = None
+    index = 0
+    while index < len(line):
+        char = line[index]
+        if quote is not None:
+            if char == "\\":
+                index += 2
+                continue
+            if char == quote:
+                quote = None
+        elif char in ('"', "'"):
+            quote = char
+        elif line.startswith("//", index) or char == "#":
+            return line[:index], line[index:]
+        index += 1
+    return line, ""
+
+
+def _mask_strings(code: str) -> str:
+    """Replace string contents with spaces, preserving offsets."""
+    masked = list(code)
+    for match in _STRING_RE.finditer(code):
+        for position in range(match.start(), match.end()):
+            masked[position] = " "
+    return "".join(masked)
+
+
+def _map_code_segments(line: str, transform) -> str:
+    """Apply ``transform`` to the parts of ``line`` outside string literals."""
+    result: List[str] = []
+    last = 0
+    for match in _STRING_RE.finditer(line):
+        result.append(transform(line[last:match.start()]))
+        result.append(match.group())
+        last = match.end()
+    result.append(transform(line[last:]))
+    return "".join(result)
+
+
 class RefactoringEngine:
     """Performs code refactoring operations."""
 
     def __init__(self, config: Any = None):
         self.config = config
         self.symbol_table: Dict[str, List[Tuple[int, int]]] = {}  # name -> positions
+        self._keywords: set[str] = set(_DEFAULT_KEYWORDS)
+        mappings = getattr(config, "keyword_mappings", {}) or {}
+        for mapping in mappings.values():
+            original = getattr(mapping, "original", "")
+            custom = getattr(mapping, "custom", "")
+            if original:
+                self._keywords.add(original)
+            if custom:
+                self._keywords.add(custom)
 
     def build_symbol_table(self, source: str) -> None:
-        """Build symbol table from source code."""
+        """Build a symbol table, skipping comments, strings, and keywords."""
         lines = source.split("\n")
         self.symbol_table.clear()
 
+        in_triple = False
         for line_num, line in enumerate(lines):
-            # Simple identifier matching
-            import re
+            if in_triple:
+                if line.count('"""') % 2 or line.count("'''") % 2:
+                    in_triple = False
+                continue
+            if '"""' in line or "'''" in line:
+                if (line.count('"""') + line.count("'''")) % 2:
+                    in_triple = True
+                continue
 
-            for match in re.finditer(r"\b([a-zA-Z_]\w*)\b", line):
+            code, _comment = _split_comment(line)
+            for match in _WORD_RE.finditer(_mask_strings(code)):
                 name = match.group(1)
-                if name not in self.symbol_table:
-                    self.symbol_table[name] = []
-                self.symbol_table[name].append((line_num, match.start()))
+                if name in self._keywords:
+                    continue
+                self.symbol_table.setdefault(name, []).append(
+                    (line_num, match.start())
+                )
 
     def rename(
         self, old_name: str, new_name: str, source: str
@@ -216,17 +295,29 @@ class RefactoringEngine:
             )
         )
 
-        # Replace extracted code with function call
+        # Replace the selected lines with a call, removing continuation lines
+        # one at a time (TextEdit ranges are single-line).
         args = ", ".join(parameters)
         call = f"{name}({args})"
         edits.append(
             TextEdit(
                 line=start_line,
                 start_col=0,
-                end_col=len("\n".join(lines[start_line:end_line + 1])),
+                end_col=len(lines[start_line]),
                 new_text=call,
             )
         )
+        for line_number in range(
+            start_line + 1, min(end_line, len(lines) - 1) + 1
+        ):
+            edits.append(
+                TextEdit(
+                    line=line_number,
+                    start_col=0,
+                    end_col=len(lines[line_number]),
+                    new_text="",
+                )
+            )
 
         return edits
 
@@ -241,20 +332,32 @@ class RefactoringEngine:
         # Find variable declaration and its value
         for i, line in enumerate(lines):
             if f"{var_name} =" in line:
-                # Extract the value
-                value = line.split("=", 1)[1].strip()
-                # Replace all usages with the value
+                # Extract the value, ignoring any trailing comment
+                code, _comment = _split_comment(line)
+                value = code.split("=", 1)[1].strip()
+                # Replace usages in code only, never inside strings/comments.
+                def replace_word(segment: str) -> str:
+                    return re.sub(
+                        rf"\b{re.escape(var_name)}\b", f"({value})", segment
+                    )
+
                 for j, usage_line in enumerate(lines):
-                    if var_name in usage_line and i != j:
-                        new_line = usage_line.replace(var_name, f"({value})")
-                        edits.append(
-                            TextEdit(
-                                line=j,
-                                start_col=0,
-                                end_col=len(usage_line),
-                                new_text=new_line,
-                            )
+                    if var_name not in usage_line or i == j:
+                        continue
+                    code, comment = _split_comment(usage_line)
+                    if var_name not in code:
+                        continue
+                    new_line = _map_code_segments(code, replace_word) + comment
+                    if new_line == usage_line:
+                        continue
+                    edits.append(
+                        TextEdit(
+                            line=j,
+                            start_col=0,
+                            end_col=len(usage_line),
+                            new_text=new_line,
                         )
+                    )
 
         return edits
 
@@ -309,79 +412,99 @@ class CodeFormatter:
         self.indent_level = 0
 
     def format(self, source: str) -> str:
-        """Format source code."""
+        """Format source code, preserving triple-quoted blocks verbatim."""
         self.indent_level = 0  # Reset state for each format call
         lines = source.split("\n")
         formatted_lines = []
+        in_triple = False
 
         for line in lines:
-            formatted = self._format_line(line)
-            formatted_lines.append(formatted)
+            if in_triple:
+                formatted_lines.append(line)
+                if line.count('"""') % 2 or line.count("'''") % 2:
+                    in_triple = False
+                continue
+            if '"""' in line or "'''" in line:
+                formatted_lines.append(line)
+                if (line.count('"""') + line.count("'''")) % 2:
+                    in_triple = True
+                continue
+            formatted_lines.append(self._format_line(line))
 
         return "\n".join(formatted_lines)
 
     def _format_line(self, line: str) -> str:
-        """Format a single line."""
+        """Format one line without touching string or comment contents."""
         stripped = line.strip()
-
         if not stripped:
             return ""
 
-        # Track indentation
-        if any(stripped.startswith(kw) for kw in ["end", "}", ")"]):
+        code, comment = _split_comment(stripped)
+        code = code.strip()
+
+        if not code:
+            return " " * (self.indent_level * self.tab_size) + comment
+
+        lowered = code.lower()
+        closes = lowered.startswith(("}", ")", "]")) or bool(
+            re.match(r"(end|elif|else)\b", lowered)
+        )
+        if closes:
             self.indent_level = max(0, self.indent_level - 1)
 
         indent = " " * (self.indent_level * self.tab_size)
 
-        # Increase indentation for next lines
-        if any(
-            stripped.startswith(kw)
-            for kw in ["function", "class", "if", "for", "while", "{", "["]
-        ):
+        balanced_braces = (
+            "{" in code and "}" in code
+            and code.count("{") == code.count("}")
+        )
+        opens = not balanced_braces and (
+            code.endswith(("{", "[", "(", ":"))
+            or bool(
+                re.match(
+                    r"(function|class|if|for|while|switch|try)\b", lowered
+                )
+            )
+        )
+        if opens:
             self.indent_level += 1
 
-        # Add spacing around operators
-        formatted = self._add_operator_spacing(stripped)
+        return indent + self._add_operator_spacing(stripped)
 
-        return indent + formatted
-
-    def _add_operator_spacing(self, line: str) -> str:
-        """Add spacing around operators."""
-        # Process multi-character operators first, then single-char ones.
-        # Use a single regex to avoid re-matching parts of already-spaced operators.
+    @staticmethod
+    def _space_operators(segment: str) -> str:
+        """Add spacing around operators in one non-string code segment."""
         multi_char_ops = ["==", "!=", "<=", ">="]
         single_char_ops = ["=", "<", ">", "+", "-", "*", "/"]
 
-        # First pass: multi-char operators
         for op in multi_char_ops:
-            line = re.sub(
+            segment = re.sub(
                 rf"(?<![\s{re.escape(op[0])}]){re.escape(op)}(?!\s)",
                 f" {op} ",
-                line,
+                segment,
             )
-
-        # Second pass: single-char operators (avoid already-spaced multi-char ones)
         for op in single_char_ops:
-            # Negative lookbehind/lookahead to skip already-handled multi-char ops
             if op == "=":
-                line = re.sub(r'(?<![=!<>])=(?!=)', ' = ', line)
+                segment = re.sub(r"(?<![=!<>])=(?!=)", " = ", segment)
             elif op in ("<", ">"):
-                line = re.sub(
-                    rf'(?<!\s){re.escape(op)}(?![=\s])',
-                    f' {op} ',
-                    line,
+                segment = re.sub(
+                    rf"(?<!\s){re.escape(op)}(?![=\s])", f" {op} ", segment
                 )
             else:
-                line = re.sub(
-                    rf'(?<!\s){re.escape(op)}(?!\s)',
-                    f' {op} ',
-                    line,
+                segment = re.sub(
+                    rf"(?<!\s){re.escape(op)}(?!\s)", f" {op} ", segment
                 )
+        return re.sub(r"[ \t]{2,}", " ", segment)
 
-        # Clean up any double spaces
-        line = re.sub(r'  +', ' ', line)
-
-        return line
+    def _add_operator_spacing(self, line: str) -> str:
+        """Add spacing around operators outside strings and comments."""
+        if '"""' in line or "'''" in line:
+            return line
+        code, comment = _split_comment(line)
+        spaced = _map_code_segments(code, self._space_operators).strip()
+        if comment:
+            return f"{spaced} {comment}" if spaced else comment
+        return spaced
 
 
 class SemanticHighlighter:

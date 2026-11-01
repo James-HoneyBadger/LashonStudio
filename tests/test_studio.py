@@ -258,9 +258,9 @@ def test_palette_can_be_switched_before_building_widgets(tmp_path, monkeypatch):
         studio_app._apply_palette(None)
         assert studio_app.PALETTE.name == theme.DEFAULT
 
-        settings.save(theme="dark")
+        settings.save(theme="midnight")
         studio_app._apply_palette(settings.get("theme"))
-        assert studio_app.PALETTE.name == "dark"
+        assert studio_app.PALETTE.name == "midnight"
     finally:
         studio_app._apply_palette(theme.DEFAULT)
 

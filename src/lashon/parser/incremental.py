@@ -130,8 +130,9 @@ class IncrementalParser:
         self._build_regions(self._ast)
         return self._ast
 
-    def apply_edit(self, offset: int, old_len: int, new_text: str) -> SourceAST:
-        """Apply an edit and return the updated AST.
+    def apply_edit(self, offset: int, old_len: int,
+                   new_text: str) -> Optional[SourceAST]:
+        """Apply an edit and return the updated AST (``None`` if never parsed).
 
         Args:
             offset: Character offset where the edit starts
@@ -171,7 +172,8 @@ class IncrementalParser:
 
         return self._ast
 
-    def apply_edits(self, edits: List[Tuple[int, int, str]]) -> SourceAST:
+    def apply_edits(self, edits: List[Tuple[int, int, str]]
+                    ) -> Optional[SourceAST]:
         """Apply multiple edits in order.
 
         Args:

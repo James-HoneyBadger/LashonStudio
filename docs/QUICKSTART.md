@@ -2,7 +2,7 @@
 
 Get from “nothing installed” to a running custom language in about ten minutes.
 
-> Verified against Lashon 5.0.0. For alternate installs, see
+> Verified against Lashon 5.1.0. For alternate installs, see
 > [INSTALL.md](INSTALL.md).
 
 ---
@@ -21,7 +21,7 @@ Check it:
 
 ```bash
 lashon --version
-# lashon 5.0.0
+# lashon 5.1.0
 ```
 
 ---
@@ -139,8 +139,8 @@ from lashon.codegen import PythonTranspiler
 print(PythonTranspiler().translate_source_ast(ast))
 ```
 
-Every backend implements `translate_source_ast(ast) -> str` (the WASM backend
-returns a `WasmModule`; call `.to_wat()`).
+Every backend exposes `translate_source_ast(ast)`. Python, C, and LLVM return a
+`str`; WASM returns a `WasmModule` — call `.to_wat()`.
 
 ---
 
@@ -230,8 +230,11 @@ all backends. Full walkthrough: [STUDIO_GUIDE.md](STUDIO_GUIDE.md).
 ## 8. Use the CLI
 
 ```bash
-# Validate a language config (grammar + metadata)
+# Validate a language config (metadata and mappings)
 lashon validate projects/aurora/language.yaml
+
+# Validate config and PEG grammar together
+lashon lint projects/aurora/language.yaml
 
 # Run a program through a config that contains a PEG grammar
 lashon repl projects/aurora/language.yaml

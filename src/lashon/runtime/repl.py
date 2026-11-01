@@ -42,7 +42,7 @@ class REPL:
     """
 
     BANNER = (
-        "Lashon REPL v5.0.0\n"
+        "Lashon REPL v5.1.0\n"
         "Type :help for commands, :quit to exit.\n"
     )
 

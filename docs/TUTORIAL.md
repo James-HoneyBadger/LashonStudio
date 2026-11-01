@@ -496,7 +496,8 @@ lashon codegen-c projects/aurora/samples/fibonacci.aur \
 
 ## Tutorial 6 — Write a backend
 
-A backend only needs `translate_source_ast(ast) -> str`.
+A string backend only needs `translate_source_ast(ast) -> str` (the WASM
+backend instead returns a `WasmModule` that serialises with `.to_wat()`).
 
 ```python
 from lashon.parser import SourceAST
@@ -683,8 +684,8 @@ registry.register_package(Package("aurora", Version.parse("1.0.0")))
 print(registry.resolve("aurora", "^1.0.0"))   # aurora@1.0.0
 ```
 
-The `package-search` / `package-install` CLI commands are placeholders until a
-remote registry exists; use the Python API.
+The `package-search` / `package-install` CLI commands exit 2 until a remote
+registry exists; use the Python API.
 
 ### 8.5 Version and document
 

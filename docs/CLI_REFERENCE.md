@@ -5,7 +5,7 @@ generation, modules, types, editor tooling, and packaging helpers.
 
 ```bash
 lashon <command> [options]
-lashon --version        # lashon 5.0.0
+lashon --version        # lashon 5.1.0
 lashon --help
 ```
 
@@ -31,8 +31,8 @@ explicit.
 | **Functional, heuristic** | `type-check` (pattern-based), `lsp` (stdio protocol with real grammar diagnostics), `test` (config-driven harness), `debug-launch` (DAP: breakpoints, conditions, stepping, watches) |
 | **Not implemented (exit 2)** | `check-protocol`, `package-search`, `package-install` |
 
-Placeholders print a clear message and exit 0; they do not silently corrupt
-anything. Use the Python APIs documented in
+Commands marked not implemented print a clear message and exit 2; they do not
+silently corrupt anything. Use the Python APIs documented in
 [TYPE_SYSTEM.md](TYPE_SYSTEM.md) and [PACKAGING.md](PACKAGING.md) for those
 features today.
 
@@ -118,15 +118,16 @@ Opens the config in `$EDITOR`/platform default.
 ### `validate`
 
 ```bash
-lashon validate FILE [--grammar] [--json]
+lashon validate FILE [--json]
 ```
 
 Loads the config, runs `LanguageConfig.validate()`, prints errors and alias
-warnings, and exits non-zero on hard errors. `--grammar` also parses the PEG
-rules. `--json` emits a machine-readable report for CI:
+warnings, and exits non-zero on hard errors. `--json` emits a machine-readable
+report for CI. This command checks configuration structure; use `lashon lint`
+or `lashon-rs validate grammar.peg` to parse grammar rules:
 
 ```bash
-lashon validate language.yaml --grammar --json | jq .ok
+lashon validate language.yaml --json | jq .valid
 ```
 
 ### `lint`
@@ -136,19 +137,21 @@ lashon lint FILE [--source FILE] [--json]
 ```
 
 One command for CI: validates the config, parses every grammar rule, and
-optionally type-checks a source file. Exits 1 when anything fails. `FILE` is a
-language config; to lint a bare `.peg` grammar use
-`lashon-rs lint grammar.peg` instead.
+optionally type-checks a source file. `--input`/`-i` are aliases for
+`--source`. Exits 1 when anything fails. `FILE` is a language config; to lint a
+bare `.peg` grammar use `lashon-rs lint grammar.peg` instead.
 
 ### `config`
 
 ```bash
-lashon config get FILE KEY [--output FILE]
+lashon config get FILE KEY [--json]
 lashon config set FILE KEY VALUE [--output FILE]
 ```
 
 Reads or changes a single dotted key without hand-editing YAML. Values are
-parsed as JSON when possible, otherwise stored as strings.
+parsed as JSON when possible, otherwise stored as strings. `config get --json`
+prints the value as raw JSON; `config set` writes in place unless `--output` is
+given. Both preserve the `grammar:` block and unknown top-level keys.
 
 ```bash
 lashon config get language.yaml grammar.start
@@ -176,7 +179,8 @@ Runs a guided tour on a built-in grammar: parse → AST → Python → C → WAS
 LLVM IR → execution. Ideal for a first look without creating files.
 
 ```bash
-lashon validate projects/aurora/language.yaml
+lashon demo
+lashon demo --no-backends
 ```
 
 ### `info`
@@ -264,19 +268,25 @@ Current presets:
 ### `play`
 
 ```bash
-lashon play [PROJECT] [--port 8000] [--host 127.0.0.1] [--open]
+lashon play [PROJECT] [--port 8000] [--host 127.0.0.1] [--open] [--verbose]
 ```
 
 Serves a browser playground for a project: edit source on the left, press
-Run, and inspect program output plus the generated Python, C, WASM, and LLVM
-IR. The page talks to `POST /api/run`; `GET /api/health` is available for
-readiness checks.
+Run (or `Ctrl/Cmd+Enter`), and inspect program output plus the generated
+Python, C, WASM, and LLVM IR. The workbench includes line numbers, a live
+status pill, dark and light themes (persisted in `localStorage`), output
+tabs, copy, and download. `?theme=light` and `?run=1` make shareable links
+that open light or run on load. The page talks to `POST /api/run`;
+`GET /api/health` is available for readiness checks. `--verbose` logs each
+HTTP request. Binding a non-loopback host prints a warning — keep the default
+loopback unless you trust the network.
 
 ### `run`
 
 ```bash
 lashon run FILE [--config CONFIG | --grammar GRAMMAR]
                      [--json] [--show-python] [--watch]
+                     [--sandbox [--sandbox-timeout SEC]]
                      [--canvas OUT.svg] [--ascii-canvas]
 ```
 
@@ -392,6 +402,7 @@ lashon translate --config espanol.yaml --input program.txt
 
 ```bash
 lashon codegen-c    FILE [--config CONFIG | --grammar GRAMMAR] [--output FILE]
+                          [--source-map]
 lashon codegen-wasm  FILE [--config CONFIG | --grammar GRAMMAR] [--output FILE]
 lashon codegen-llvm  FILE [--config CONFIG | --grammar GRAMMAR] [--output FILE]
 ```
@@ -400,6 +411,8 @@ lashon codegen-llvm  FILE [--config CONFIG | --grammar GRAMMAR] [--output FILE]
   `--grammar` takes a `.peg` file and works without a config.
 - Without either flag, the built-in default grammar is used.
 - Default outputs: `.c`, `.wat`, `.ll`.
+- `--source-map` (C only) emits `#line N "file"` directives so compiler
+  diagnostics point at the original source.
 
 ```bash
 lashon codegen-c projects/aurora/samples/fibonacci.aur \
@@ -413,13 +426,14 @@ These commands emit source; they do not invoke a C/WASM/LLVM toolchain.
 ## Modules
 
 ```bash
-lashon module-info   MODULE [--module-dir DIR]
-lashon module-deps   MODULE [--module-dir DIR]
-lashon module-cycles [--module-dir DIR]
+lashon module-info   MODULE [--module-dir DIR] [--debug]
+lashon module-deps   MODULE [--module-dir DIR] [--debug]
+lashon module-cycles [--module-dir DIR] [--debug]
 ```
 
-Module files are discovered by name with extensions `.teach`, `.lang`,
-`.script`, `.txt`, or no extension. Syntax supports `import module`,
+`--debug` prints tracebacks for unexpected failures. Module files are
+discovered by name with extensions `.teach`, `.lang`, `.script`, `.txt`, or no
+extension. Syntax supports `import module`,
 `import module as alias`, `import {a, b} from module`, `import module version
 "^1.0.0"`, and `export function|const|class name`.
 
@@ -493,9 +507,10 @@ lashon lsp --config CONFIG [--grammar GRAMMAR] [--port PORT] [--stdio]
 Starts the LSP server. `--stdio` is the supported transport; socket mode exits
 with code 2. The stdio loop serves `initialize`, `initialized`, `shutdown`,
 `exit`, `textDocument/didOpen|didChange|didClose` (publishing diagnostics),
-`textDocument/completion|hover|definition|references|rename|documentSymbol|formatting|signatureHelp`,
-and answers unknown requests with JSON-RPC `-32601`. See
-[LSP_AND_DEBUGGING.md](LSP_AND_DEBUGGING.md).
+`textDocument/completion|hover|documentSymbol|formatting|signatureHelp`, and
+answers unknown requests with JSON-RPC `-32601`. Definition, references, and
+rename are available through the server API but are not dispatched over stdio.
+See [LSP_AND_DEBUGGING.md](LSP_AND_DEBUGGING.md).
 
 `--grammar` (default: `grammar.peg` next to the config) enables real syntax
 diagnostics: every `didOpen`/`didChange` parses the document with the PEG
@@ -542,7 +557,8 @@ lashon refactor-rename FILE OLD NEW [--output FILE]
 ```
 
 Renames identifiers using the refactoring engine; writes in place unless
-`--output` is given.
+`--output` is given. Strings, comments, language keywords, and triple-quoted
+blocks are left untouched.
 
 ### `format`
 
@@ -552,7 +568,8 @@ lashon format FILE [--output FILE] [--tab-size N] [--in-place] [--check]
 
 Minimal formatter (indentation/whitespace). Without `--output` or `--in-place`,
 prints to stdout. `--check` writes nothing and exits 1 when the file would
-change, which makes it usable as a CI gate.
+change, which makes it usable as a CI gate. Strings, comments, and
+triple-quoted blocks are preserved verbatim.
 
 ### `debug-launch`
 

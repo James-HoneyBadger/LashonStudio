@@ -51,10 +51,12 @@ nav:
       - Runtime, stdlib, FFI: RUNTIME_GUIDE.md
   - Implementation:
       - Code generation: CODEGEN_GUIDE.md
+      - Graphics canvas: GRAPHICS.md
       - Type system: TYPE_SYSTEM.md
       - LSP and debugging: LSP_AND_DEBUGGING.md
       - Packaging: PACKAGING.md
       - Architecture: ARCHITECTURE.md
+      - Rust core: RUST_CORE.md
   - Reference:
       - Technical reference: TECHNICAL_REFERENCE.md
       - Troubleshooting: TROUBLESHOOTING.md

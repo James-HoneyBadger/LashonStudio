@@ -4,8 +4,8 @@
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-456%20passing-brightgreen.svg)](tests/)
-[![Version](https://img.shields.io/badge/version-5.0.0-informational.svg)](pyproject.toml)
+[![Tests](https://img.shields.io/badge/tests-519%20passing-brightgreen.svg)](tests/)
+[![Version](https://img.shields.io/badge/version-5.1.0-informational.svg)](pyproject.toml)
 
 Lashon is a full-stack programming language construction framework. Define a PEG grammar — either in text notation or via a fluent Python API — and immediately get a working parser, an abstract syntax tree, and code generators targeting Python, C, WebAssembly, and LLVM IR. Add a config-driven REPL, a Language Server Protocol implementation, a DAP debugger, and a Tkinter IDE, and you have everything needed to design, implement, and ship a custom language from a single Python package.
 
@@ -63,19 +63,19 @@ Start with a grammar. Get a working language. Ship it anywhere.
 | **Incremental** | `IncrementalParser` re-parses only changed regions — suitable for real-time IDE use |
 | **Backends** | Python transpiler, ANSI C (with `main()`), WebAssembly Text (WAT), LLVM IR (SSA) |
 | **Config** | YAML/JSON language definitions with keyword remapping, custom functions, syntax toggles |
-| **Presets** | 10 built-in language archetypes (Python-like, JS-like, Pascal-like, Lisp-like, and more) |
-| **REPL** | Config-driven interactive loop with AST inspection, variable table, and history |
+| **Presets** | 10 built-in language archetypes (Python-like, JS-like, Ruby-like, Lisp-like, and more) |
+| **REPL** | Config- and grammar-driven loops with AST inspection, variable table, and history |
 | **StdLib** | Six injectable modules: `io`, `math`, `string`, `collections`, `system`, `random` |
 | **FFI** | ctypes C bridge + Python module imports — call native code from custom languages |
 | **Modules** | Multi-file imports with circular dependency detection |
 | **Types** | Generic type parameters, protocol-based structural typing |
 | **LSP** | Language Server Protocol server for IDE syntax highlighting and completion |
 | **DAP** | Debug Adapter Protocol for step-through debugging |
-| **Studio** | Tabbed language workbench: project tree, source/grammar/config editors, AST inspector, console, variables, four backend panes, Problems panel, command palette (`Ctrl+Shift+P`), and quick open (`Ctrl+P`) |
-| **Playground** | `lashon play` serves a browser editor that runs programs and shows every backend |
+| **Studio** | Modern language workbench with six palettes and live theme switching, welcome screen with recent projects, project tree + pipeline stepper, source/grammar/config editors with find & replace, console, canvas, variables, four backend panes, Problems and AST panes, embedded REPL, command palette (`Ctrl+Shift+P`), quick open (`Ctrl+P`), editor zoom, and word wrap |
+| **Playground** | `lashon play` serves a polished browser workbench: line-numbered editor, live status pill, dark/light themes, output tabs, keyboard run, copy and download |
 | **Diagnostics** | `doctor`, `lint`, JSON `validate`, and grammar-aware LSP diagnostics with real error positions |
 | **VS Code** | Generates a buildable VS Code extension for any language config (TS scaffold, `language.yaml`, launch integration) |
-| **CLI** | 40+ subcommands covering the full language lifecycle |
+| **CLI** | 39 subcommands covering the full language lifecycle |
 | **Verification** | Conformance corpus pinning grammars, programs, ASTs, and error positions for every engine |
 
 ---
@@ -201,7 +201,9 @@ config.save("my_lang.yaml")               # persist
 | WebAssembly | `WasmGenerator` | WAT text format, importable into any WASM runtime |
 | LLVM IR | `LLVMIRGenerator` | SSA-form IR compatible with `llc` / `lli` |
 
-All backends share the same `translate_source_ast(ast) -> str` contract. Adding a fifth backend requires only implementing that one method.
+All backends expose `translate_source_ast(ast)`. Python, C, and LLVM return a
+`str`; WASM returns a `WasmModule` (call `.to_wat()`). Adding a fifth backend
+means implementing that method and exporting the class from `lashon.codegen`.
 
 ---
 
@@ -213,7 +215,24 @@ single text pane.
 ```bash
 lashon-ide                     # opens the Aurora reference project
 lashon-ide projects/aurora     # open a project directory or config
+lashon-ide projects/aurora --theme midnight
 ```
+
+The interface is built on a small design system (`lashon.ide.theme`) with six
+palettes, vector toolbar icons, a custom in-window menu bar, and painting that
+reaches every surface — editors, gutter, tabs, trees, scrollbars, dialogs, and
+the status bar. Themes switch live, keeping documents, console history, and
+generated backends intact.
+
+| Feature | Detail |
+|---|---|
+| Palettes | `studio` (default), `midnight`, `graphite`, `daylight`, plus CRT `green` and `amber` |
+| Welcome screen | Recent projects, Aurora sample shortcut, and open/new actions when no project is open |
+| Editors | DejaVu Sans Mono, active-line gutter, debounced highlighting, font zoom (`Ctrl+=`/`Ctrl+-`), word wrap (`Alt+Z`) |
+| Find & replace | `Ctrl+F` / `Ctrl+H`, match count, case toggle, replace one or all |
+| Navigation | `Ctrl+P` quick open, `Ctrl+G` go to line, `Ctrl+Tab` cycle editor tabs |
+| Output | Per-pane clear/copy/export, problem count badge, live output metadata |
+| Preferences | Theme, font size, word wrap, run-on-save, and recent projects persist in `studio.json` |
 
 **Layout**
 
@@ -236,6 +255,8 @@ lashon-ide projects/aurora     # open a project directory or config
 4. Press **F5** to parse, transpile, and execute it.
 5. Press **F6** to inspect the AST, **F7** to emit all four backends.
 6. **Ctrl+S** syncs the grammar back into `language.yaml` and saves.
+7. Use **Ctrl+Shift+P** for every command, **Ctrl+F** / **Ctrl+H** to find or
+   replace, and **View → Theme** to repaint the workbench instantly.
 
 The Studio is a thin Tkinter shell over the headless
 [`LanguageStudio`](src/lashon/ide/studio.py) controller, so the whole
@@ -283,8 +304,8 @@ lashon <command> [options]
 | `play [project]` | Serve a browser playground for a language project |
 | `config get\|set <cfg> KEY` | Read or change one dotted config key |
 | `run <src>` | Parse and execute a program |
-| `create` | Interactive language creation wizard |
-| `edit <file>` | Open a language config in the visual editor |
+| `create` | Create a language config from a preset (or `--interactive`) |
+| `edit <file>` | Open a language config in `$EDITOR` |
 | `validate <file>` | Validate a YAML/JSON language config |
 | `info <file>` | Display full language config summary |
 | `export <file>` | Export config in alternate format (YAML ↔ JSON) |
@@ -437,8 +458,8 @@ python -m pytest tests/ -v
 python -m pytest -q --cov --cov-fail-under=43
 ```
 
-456 tests covering grammar parsing, all four code-generation backends (with
-compile-and-run checks for C and LLVM), REPL, stdlib, FFI, error localization,
+519 passing tests covering grammar parsing, all four code-generation backends
+(with compile-and-run checks for C and LLVM), REPL, stdlib, FFI, error localization,
 incremental parsing, types, modules, LSP, packaging, the debug adapter, and the
 Studio controller/GUI.
 

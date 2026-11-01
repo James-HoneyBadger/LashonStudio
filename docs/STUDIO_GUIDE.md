@@ -33,65 +33,79 @@ On a headless server use those commands, the `LanguageStudio` controller
 
 ## Themes
 
-The workbench is styled like a CRT-era machine: near-black background, one
-bright phosphor accent, dim phosphor for secondary text, monospace for code.
-Three palettes ship — pick one at startup:
+Lashon Studio ships with two families of palettes. The modern palettes are the
+default; the CRT palettes preserve the phosphor look the project started with.
+
+| Palette | Character |
+|---|---|
+| `studio` (default) | layered slate surfaces with an indigo accent |
+| `midnight` | deep navy with a cyan accent |
+| `graphite` | neutral greys with a copper accent |
+| `daylight` | light surfaces with a blue accent |
+| `green` | CRT green phosphor |
+| `amber` | CRT amber phosphor |
+
+Pick one at startup, from **View → Theme**, or from the theme button in the
+header:
 
 ```bash
-lashon-ide projects/aurora                  # green phosphor (default)
-lashon-ide projects/aurora --theme amber
-lashon-ide projects/aurora --theme dark     # neutral, for long sessions
+lashon-ide projects/aurora                      # studio
+lashon-ide projects/aurora --theme midnight
+LASHON_THEME=daylight lashon-ide projects/aurora
 ```
 
-`LASHON_THEME=amber` does the same from the environment, and **View → Theme**
-switches live: the choice is saved to `~/.config/lashon/studio.json` (or
-`$XDG_CONFIG_HOME/lashon/studio.json`) and the Studio restarts into it with the
-current project and saved documents. Precedence is
-`--theme` → `LASHON_THEME` → saved preference → green.
+Theme switching is **live**. The window rebuilds in place in a few
+milliseconds, keeping the open project, unsaved editor text, console history,
+generated backends, problems, AST, variables, and the selected panes. The
+choice is saved to `~/.config/lashon/studio.json` (or
+`$XDG_CONFIG_HOME/lashon/studio.json`). Precedence is
+`--theme` → `LASHON_THEME` → saved preference → `studio`.
 
-The palette drives everything the window paints — editors, gutter, syntax
-colours, tree selections, menus, buttons — so a theme switch is a global
-change, not a coat of paint on one panel:
+The design system in `lashon.ide.theme` is the single source of truth. A
+palette supplies surfaces, borders, text tones, and semantic colours; derived
+tones (selection wash, raised surface, hover accent, readable on-accent text)
+are computed so every palette stays legible. The same tokens feed:
 
 | Element | Treatment |
 |---|---|
-| Banner | Uppercase `◆ LASHON STUDIO` with a faint phosphor shadow, monospace subtitle |
-| Section headers | Box-drawn rules: `── PIPELINE ─────────────` |
-| Editors | Tube-black background, accent keywords, amber literals, dim comments, phosphor caret |
-| Console | Timestamped boot banner (`LASHON STUDIO 5.0.0 · CRT SERIES`) then `READY.` |
-| Status bar | Current state on the left, live clock on the right |
+| Chrome | In-window menu bar, flat toolbar with vector icons, project chip, theme selector |
+| Editors | Dark or light surface, active-line gutter, accent keywords, success-toned strings, info-toned numbers, muted comments |
+| Tabs | Flat tabs with a two-pixel accent underline and `*` dirty markers |
+| Trees | Rows with an accent selection wash and type-aware colours |
+| Console | Muted timestamps, semantic level colours, live entry counts |
+| Pipeline | Vector status dots: muted idle, green ready, red failed |
+| Dialogs | Styled command palette, prompts, shortcuts, and About windows |
+| Status bar | State dot, project counts, caret position, clock |
 
-The window sizes itself to the display (up to 1440×900, never taller than the
-screen) and keeps a minimum output pane of 150 px, so the console stays usable
-on a small laptop screen.
+Typography uses DejaVu Sans for interface text and DejaVu Sans Mono for code,
+with platform fallbacks. Spacing follows a 4-pixel scale, and controls share
+one height and padding rhythm.
 
 ## 1. Layout
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│ ◆ LASHON STUDIO                design a grammar · parse · run …     │
-│ [＋ New] [⌂ Open] [▣ Save] │ [✓ Validate] [◈ Parse] [▶ Run] [⇩ Gen] │
-├──────────────┬──────────────────────────────────────────────────────┤
-│ ── PROJECT ─ │  Source │ grammar.peg │ language.yaml                 │
-│ ◆ Aurora     │                                                      │
-│  ⚙ lang.yaml │        syntax-highlighted editors                    │
-│  λ grammar   │                                                      │
-│  ▸ samples   ├──────────────────────────────────────────────────────┤
-│   • hello    │  Console │ Variables │ Python │ C │ WASM │ LLVM │ AST │
-│   • fibonacci│                                                      │
-│   • fizzbuzz │  Console │ Variables │ … │ Problems │ AST            │
-│ ── PIPELINE  │        output / tree views / problem list            │
-│ ✓ Grammar    │                                                      │
-│ ○ Parse      │                                                      │
-│ ○ Run        │                                                      │
-├──────────────┴──────────────────────────────────────────────────────┤
-│ Grammar OK — 3.2 ms               rules 18 · samples 3 · Ln 4 · 20:30│
-└─────────────────────────────────────────────────────────────────────┘
+File  Edit  Run  View  Samples  Help                              v5.1.0
+Lashon STUDIO   Language workbench            [Aurora 1.0.0]   Theme
+[+ New] [Open] [Save] | [Validate] [Parse] [Run] [Generate] | [Commands]
++---------------+---------------------------------------------------+
+| PROJECT       | hello.aur | grammar.peg | language.yaml            |
+| Aurora        |                                                   |
+|  language.yaml|                syntax-highlighted editors          |
+|  grammar.peg  |          (find / replace bar opens on demand)     |
+|  samples      +---------------------------------------------------+
+|   hello.aur   | OUTPUT   Console Canvas Variables Python C WASM ...|
+| PIPELINE      |                                                   |
+|  * Grammar    |      console / canvas / trees / generated code    |
+| AT A GLANCE   |                                                   |
++---------------+---------------------------------------------------+
+| * Run complete          rules 18 / samples 3 / Ln 6, Col 1  20:39 |
++-------------------------------------------------------------------+
 ```
 
 | Pane | Purpose |
 |---|---|
-| **Project tree** | Language config, grammar, and every sample program |
+| **Menu bar and toolbar** | In-window File/Edit/Run/View/Samples/Help menus and flat action buttons with tooltips |
+| **Project tree** | Language config, grammar, and every sample program (`Ctrl+P` opens files by name) |
 | **Source editor** | Programs in your language |
 | **Grammar editor** | PEG rules; validation runs 800 ms after typing stops |
 | **Language editor** | YAML: metadata, keywords, operators, syntax options |
@@ -100,9 +114,11 @@ on a small laptop screen.
 | **REPL** | Statement-by-statement evaluation with a live canvas (Ctrl+R) |
 | **Variables** | Namespace after a run |
 | **Python / C / WASM / LLVM IR** | Generated output |
-| **Pipeline** | Live status for Grammar → Parse → Run → Python/C/WASM/LLVM: `○` idle, `✓` passed, `✗` failed |
-| **Problems** | Errors and warnings; double-click a row to jump to the code |
+| **Pipeline** | Live status for Grammar → Parse → Run → Python/C/WASM/LLVM with coloured dots and Ready/Failed labels |
+| **Problems** | Errors and warnings with a count badge; select a row to jump to the code |
 | **AST** | Expandable syntax tree |
+| **Welcome screen** | Empty-state home with Open/New/Aurora actions and recent projects |
+| **Status bar** | State dot and message, project counts, caret position, clock |
 
 ### The Canvas tab
 
@@ -153,15 +169,15 @@ On startup the Studio tries to open the bundled Aurora project. You should see:
 - title `Lashon Studio — Aurora`,
 - `hello.aur` in the source tab,
 - the project tree populated,
-- `Grammar OK — 18 rules` in the status bar.
+- `Grammar OK` in the status bar, with `rules 18 / samples 3` in the counts.
 
 Press **F5**. The console shows:
 
 ```
-[14:39:02] ▶ Running program…
-[14:39:02] Hello, Aurora!
-[14:39:02] Designed in Lashon Studio.
-[14:39:02] Finished in 0.9 ms
+14:39:02  Running program...
+14:39:02  Hello, Aurora!
+14:39:02  Designed in Lashon Studio.
+14:39:02  Finished in 0.9 ms
 ```
 
 The Python tab contains the transpiled program; the Variables tab shows the
@@ -175,20 +191,54 @@ namespace; the AST tab is populated.
 |---|---|
 | New project | `Ctrl+N` |
 | Open project | `Ctrl+O` |
-| Save project | `Ctrl+S` |
+| Save project (optionally run) | `Ctrl+S` |
 | Validate grammar | `Ctrl+Shift+V` |
 | Parse + show AST | `F6` |
 | Run program | `F5` |
 | Generate all backends | `F7` |
-| Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
+| Undo / redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
 | Cut / copy / paste | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` |
+| Find in file | `Ctrl+F` |
+| Replace in file | `Ctrl+H` |
+| Go to line | `Ctrl+G` |
 | Command palette | `Ctrl+Shift+P` |
 | Quick open (project files) | `Ctrl+P` |
+| Cycle editor tabs | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+| Jump to source/grammar/config | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` |
+| Zoom in / out / reset | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` |
+| Toggle word wrap | `Alt+Z` |
+| Focus the REPL | `Ctrl+R` |
 | Shortcut cheat sheet | `F1` |
 
-The command palette lists every action with its accelerator and filters as you
-type — press `Enter` to run the highlighted entry, `Esc` to dismiss. Quick open
-filters the project's files the same way and loads the chosen sample.
+The command palette (`Ctrl+Shift+P`) lists every action with a description,
+category, and accelerator. Filtering is fuzzy: a contiguous match wins, then
+word-start and consecutive-character bonuses. Up/Down move the selection,
+Enter runs it, and Esc dismisses it. Theme switching, zoom, wrap, export, and
+all project actions are available without leaving the keyboard.
+
+Quick open (`Ctrl+P`) filters the project's files with the same matcher and
+loads the chosen sample.
+
+### Find and replace
+
+`Ctrl+F` opens the find bar above the editors; `Ctrl+H` also reveals the
+replacement row. Matching is case-insensitive by default — the **Aa** button
+switches to exact case. Every match is highlighted, the current match is
+inverted, and the count updates as you type. `Enter` / `Shift+Enter` walk
+forward and backward; **Replace** swaps the current match, **Replace all**
+rewrites the buffer in one pass. The bar follows the active editor and closes
+with `Esc`.
+
+### Editor preferences
+
+- **Zoom** (`Ctrl+=` / `Ctrl+-`) applies to all three editors and is saved.
+- **Word wrap** (`Alt+Z`) is shared by all editors and saved.
+- **Run on save** is a checkable item in the Run menu: when enabled, saving a
+  project reruns the current program.
+- **Recent projects** appear in **File → Open Recent** and on the welcome
+  screen; the list is pruned when a directory disappears.
+
+All preferences live in `studio.json` next to the theme.
 
 ---
 
@@ -349,7 +399,8 @@ applied when you validate, run, save, or generate. Useful fields:
 | `grammar.comments` | regex comment patterns |
 | `grammar.skip_whitespace` | whitespace/comment policy |
 
-Unknown keys are preserved in the file but ignored by the loader.
+Unknown keys and the `grammar:` block survive load and save, so editing a
+single value with `lashon config set` never drops the grammar.
 
 ---
 
@@ -371,9 +422,9 @@ When keywords change, re-validate (`Ctrl+Shift+V`) to refresh highlighting.
 - One project per window; no multi-root workspace.
 - Grammar validation is structural, not semantic.
 - Backends are source emitters; the Studio does not invoke C/WASM/LLVM toolchains.
-- Very large programs may slow the syntax highlighter; it re-tags the whole
-  buffer on modification.
-- The Studio is not a full IDE: no file rename, search across project, or
+- Syntax highlighting re-tags the whole buffer, debounced by 30 ms, which is
+  fine for sample-sized programs but not multi-megabyte files.
+- The Studio is not a full IDE: no file rename, project-wide search, or
   version-control integration.
 - GUI tests are skipped on machines without a display.
 

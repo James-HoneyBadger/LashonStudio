@@ -2323,7 +2323,7 @@ class LashonIDE(tk.Tk):
         return items
 
     def _show_palette(self) -> None:
-        CommandPalette(
+        self.command_palette = CommandPalette(
             self, PALETTE, title="Command Palette",
             placeholder="Type a command...", items=self._commands(),
         )

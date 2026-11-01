@@ -282,7 +282,6 @@ def test_close_project_shows_welcome_screen(app):
 
 def test_command_palette_filters_and_ranks(app):
     app._show_palette()
-    app.update()
     palette = app.command_palette
     palette._placeholder_active = False
     palette.entry.configure(fg=palette.palette.fg)
@@ -348,7 +347,6 @@ def test_switching_projects_clears_previous_output(app):
 
 def test_palette_arrow_navigation_survives_key_release(app):
     app._show_palette()
-    app.update()
     palette = app.command_palette
     palette.entry.insert(0, "theme")
     palette._on_key(None)
@@ -363,7 +361,6 @@ def test_palette_arrow_navigation_survives_key_release(app):
 
 def test_palette_first_keystroke_is_kept(app):
     app._show_palette()
-    app.update()
     palette = app.command_palette
     assert palette._placeholder_active
 

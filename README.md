@@ -1,3 +1,5 @@
+<p align="center"><img src="hb-classic-banner.svg" alt="Lashon Studio — Programming language construction; Honey Badger Universe" width="960"></p>
+
 # Lashon Studio
 
 > **Build real programming languages in Python — PEG grammars, packrat parsing, four production code-generation backends.**

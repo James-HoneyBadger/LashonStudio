@@ -2,6 +2,8 @@
 
 # Lashon Studio
 
+*Honey Badger Universe LLC*
+
 > **Build real programming languages in Python — PEG grammars, packrat parsing, four production code-generation backends.**
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
